@@ -1,0 +1,8 @@
+mi-chat-local/
+├── models/
+│   └── liquid-lfm2.5-1.2b.gguf   <-- Tu modelo aquí
+├── package.json
+├── main.js
+├── preload.js
+├── index.html
+└── renderer.js

@@ -1,0 +1,48 @@
+{
+  "name": "localai",
+  "version": "1.0.0",
+  "description": "ChatGPT local usando Electron y liquid/lfm2.5-1.2b",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.stormgamesstudios.localai",
+    "productName": "LocalAI",
+    "mac": {
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "acierto-incomodo",
+        "repo": "LocalAI"
+      }
+    ]
+  },
+  "keywords": [],
+  "author": "StormGamesStudios <meliodas.aitor@gmail.com>",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "node-llama-cpp": "^3.18.1"
+  },
+  "devDependencies": {
+    "electron": "^41.5.0",
+    "electron-builder": "^26.8.1"
+  }
+}
