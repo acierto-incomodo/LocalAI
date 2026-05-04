@@ -1,29 +1,61 @@
 <!DOCTYPE html>
-<html lang="es">
+<html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liquid Local Chat</title>
+    <title>LocalAI - Liquid</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #1e1e1e; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; }
-        #chat-container { flex: 1; overflow-y: auto; padding: 20px; }
-        .message { margin-bottom: 15px; padding: 10px; border-radius: 8px; max-width: 80%; }
-        .user { background: #007bff; align-self: flex-end; margin-left: auto; }
+        :root { --bg: #1e1e1e; --panel: #2d2d2d; --accent: #007bff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* Loading Screen */
+        #loading-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; transition: opacity 0.5s; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #444; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Top Bar */
+        header { background: var(--panel); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; }
+        select { background: #444; color: white; border: 1px solid #666; padding: 5px; border-radius: 4px; }
+
+        /* Chat Area */
+        #chat-window { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .msg { padding: 12px 16px; border-radius: 12px; max-width: 80%; line-height: 1.5; position: relative; }
+        .user { background: var(--accent); align-self: flex-end; }
         .bot { background: #444; align-self: flex-start; }
-        #input-container { display: flex; padding: 15px; background: #2d2d2d; }
-        input { flex: 1; padding: 12px; border: none; border-radius: 4px; background: #444; color: white; outline: none; }
-        button { padding: 12px 20px; margin-left: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        button:disabled { background: #555; cursor: not-allowed; }
-        #update-status { text-align: center; font-size: 0.8em; color: #aaa; padding: 5px; background: #222; }
+        .thinking { font-style: italic; color: #aaa; font-size: 0.9em; }
+
+        /* Input Area */
+        footer { padding: 20px; background: var(--bg); }
+        .input-box { display: flex; background: var(--panel); padding: 5px; border-radius: 8px; border: 1px solid #444; }
+        input { flex: 1; background: transparent; border: none; color: white; padding: 10px; outline: none; }
+        button { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; }
+        button:disabled { opacity: 0.5; }
     </style>
 </head>
 <body>
-    <div id="update-status">Versión actual en ejecución...</div>
-    <div id="chat-container"></div>
-    <div id="input-container">
-        <input type="text" id="message-input" placeholder="Escribe un mensaje a Liquid 1.2B..." autofocus />
-        <button id="send-btn">Enviar</button>
+
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <p id="loading-text">Iniciando motor de IA...</p>
     </div>
+
+    <header>
+        <strong>LocalAI</strong>
+        <select id="model-selector">
+            <option value="LFM2.5-1.2B-Instruct-Q8_0">Liquid 1.2B (Q8_0 - Alta Calidad)</option>
+            <option value="LFM2.5-1.2B-Instruct-Q6_K">Liquid 1.2B (Q6_K - Balanceado)</option>
+            <option value="LFM2.5-1.2B-Instruct-Q4_K_M">Liquid 1.2B (Q4_K_M - Rápido)</option>
+        </select>
+    </header>
+
+    <main id="chat-window"></main>
+
+    <footer>
+        <div class="input-box">
+            <input type="text" id="user-input" placeholder="Escribe un mensaje..." disabled />
+            <button id="send-btn" disabled>Enviar</button>
+        </div>
+    </footer>
+
     <script src="renderer.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
-    sendMessage: (message) => ipcRenderer.invoke('chat:sendMessage', message),
-    onUpdateStatus: (callback) => ipcRenderer.on('update-status', (_event, value) => callback(value))
+    loadModel: (name) => ipcRenderer.invoke('model:load', name),
+    sendMessage: (msg) => ipcRenderer.invoke('chat:sendMessage', msg)
 });

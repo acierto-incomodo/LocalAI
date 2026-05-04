@@ -3,79 +3,54 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 
 let mainWindow;
+let llama;
 let chatSession;
 
-// Función para inicializar el modelo Llama / Liquid
-async function initLLM() {
+async function loadModel(modelName) {
     try {
-        // node-llama-cpp usa ES Modules, lo importamos dinámicamente
         const { getLlama, LlamaChatSession } = await import("node-llama-cpp");
-        
-        const llama = await getLlama();
-        
-        // Buscamos el modelo. Si está empaquetado, está en resourcesPath
-        const modelPath = app.isPackaged 
-            ? path.join(process.resourcesPath, 'models', 'liquid-lfm2.5-1.2b.gguf')
-            : path.join(__dirname, 'models', 'liquid-lfm2.5-1.2b.gguf');
+        if (!llama) llama = await getLlama();
 
-        console.log("Cargando modelo desde:", modelPath);
+        const modelPath = app.isPackaged 
+            ? path.join(process.resourcesPath, 'models', `${modelName}.gguf`)
+            : path.join(__dirname, 'models', `${modelName}.gguf`);
+
         const model = await llama.loadModel({ modelPath });
         const context = await model.createContext();
-        
         chatSession = new LlamaChatSession({ contextSequence: context.getSequence() });
-        console.log("Modelo cargado y listo.");
+        
+        return true;
     } catch (error) {
-        console.error("Error al cargar el modelo:", error);
+        console.error("Error cargando modelo:", error);
+        return false;
     }
 }
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 900,
-        height: 700,
+        width: 1000, height: 800,
+        backgroundColor: '#1e1e1e',
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
-            contextIsolation: true,
-            nodeIntegration: false
+            contextIsolation: true
         }
     });
-
     mainWindow.loadFile('index.html');
-
-    // Comprobar actualizaciones al iniciar
     autoUpdater.checkForUpdatesAndNotify();
 }
 
-app.whenReady().then(async () => {
-    await initLLM(); // Cargar la IA antes de mostrar la ventana (o podrías hacerlo en paralelo)
-    createWindow();
+app.whenReady().then(createWindow);
 
-    app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    });
+// Cambiar modelo desde la UI
+ipcMain.handle('model:load', async (event, modelName) => {
+    return await loadModel(modelName);
 });
 
-app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-});
-
-// Manejar los mensajes del chat
 ipcMain.handle('chat:sendMessage', async (event, message) => {
-    if (!chatSession) return "El modelo aún se está cargando o hubo un error...";
-    
+    if (!chatSession) return "Error: Modelo no cargado.";
     try {
-        // Generar respuesta con la IA local
-        const response = await chatSession.prompt(message);
-        return response;
+        return await chatSession.prompt(message);
     } catch (error) {
-        return "Error al generar la respuesta: " + error.message;
+        return "Error: " + error.message;
     }
-});
-
-// Eventos de Auto-Updater
-autoUpdater.on('update-available', () => {
-    mainWindow.webContents.send('update-status', 'Actualización disponible. Descargando...');
-});
-autoUpdater.on('update-downloaded', () => {
-    autoUpdater.quitAndInstall();
 });

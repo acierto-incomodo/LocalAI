@@ -1,43 +1,66 @@
-const chatContainer = document.getElementById('chat-container');
-const messageInput = document.getElementById('message-input');
+const chatWindow = document.getElementById('chat-window');
+const userInput = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
-const updateStatus = document.getElementById('update-status');
+const modelSelector = document.getElementById('model-selector');
+const loadingOverlay = document.getElementById('loading-overlay');
 
-function appendMessage(text, sender) {
-    const div = document.createElement('div');
-    div.classList.add('message', sender);
-    div.textContent = text;
-    chatContainer.appendChild(div);
-    chatContainer.scrollTop = chatContainer.scrollHeight;
+async function switchModel() {
+    const modelName = modelSelector.value;
+    loadingOverlay.style.opacity = '1';
+    loadingOverlay.style.pointerEvents = 'all';
+    document.getElementById('loading-text').textContent = `Cargando ${modelName}...`;
+    
+    userInput.disabled = true;
+    sendBtn.disabled = true;
+
+    const success = await window.api.loadModel(modelName);
+    
+    if (success) {
+        loadingOverlay.style.opacity = '0';
+        loadingOverlay.style.pointerEvents = 'none';
+        userInput.disabled = false;
+        sendBtn.disabled = false;
+    } else {
+        alert("Error al cargar el modelo. Verifica que el archivo .gguf esté en la carpeta /models");
+    }
 }
 
-async function sendMessage() {
-    const text = messageInput.value.trim();
+function addMessage(text, type) {
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    div.textContent = text;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    return div;
+}
+
+async function handleSend() {
+    const text = userInput.value.trim();
     if (!text) return;
 
-    appendMessage(text, 'user');
-    messageInput.value = '';
+    addMessage(text, 'user');
+    userInput.value = '';
     
-    // Desactivar input mientras la IA "piensa"
-    messageInput.disabled = true;
+    // Crear el globo de "Pensando"
+    const thinkingMsg = addMessage("Hmmm...", "bot thinking");
+    
+    userInput.disabled = true;
     sendBtn.disabled = true;
-    
-    // Llamar a la IA local
+
     const response = await window.api.sendMessage(text);
     
-    appendMessage(response, 'bot');
-    
-    messageInput.disabled = false;
+    // Quitar "Hmmm..." y poner la respuesta real
+    thinkingMsg.textContent = response;
+    thinkingMsg.classList.remove('thinking');
+
+    userInput.disabled = false;
     sendBtn.disabled = false;
-    messageInput.focus();
+    userInput.focus();
 }
 
-sendBtn.addEventListener('click', sendMessage);
-messageInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') sendMessage();
-});
+sendBtn.addEventListener('click', handleSend);
+userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend(); });
+modelSelector.addEventListener('change', switchModel);
 
-// Escuchar eventos de actualización
-window.api.onUpdateStatus((status) => {
-    updateStatus.textContent = status;
-});
+// Cargar modelo inicial al abrir
+window.onload = switchModel;
